@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Titanic Insight Report</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Custom Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        .tab-btn.active {
+            color: #60A5FA; /* blue-400 */
+        }
+        .tab-btn {
+            color: #94A3B8; /* slate-400 */
+        }
+        .tab-btn:hover {
+            color: white;
+        }
+        /* Custom Scrollbar for nicer look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 font-sans text-slate-900">
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white sticky top-0 z-50 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i data-lucide="ship" class="w-6 h-6 text-blue-400"></i>
+                <span class="text-xl font-bold tracking-tight">Titanic Insight Report</span>
+            </div>
+            <nav class="hidden md:flex space-x-8">
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn active text-sm font-medium transition-colors">대시보드</button>
+                <button onclick="switchTab('simulator')" id="btn-simulator" class="tab-btn text-sm font-medium transition-colors">다차원 분석 (NEW)</button>
+                <button onclick="switchTab('analysis')" id="btn-analysis" class="tab-btn text-sm font-medium transition-colors">상세 보고서</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Intro Section -->
+        <div class="space-y-2">
+            <h1 class="text-3xl font-bold text-slate-900">타이타닉 생존자 데이터 분석</h1>
+            <p class="text-slate-500 max-w-2xl">
+                1912년 타이타닉 침몰 사고 당시 891명의 탑승객 데이터를 기반으로 생존에 영향을 미친 주요 요인(성별, 객실 등급, 나이)을 시각화한 보고서입니다.
+            </p>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Stat 1 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center space-x-4">
+                <div class="p-3 rounded-full bg-blue-500 bg-opacity-10 text-blue-600">
+                    <i data-lucide="user" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">총 탑승객 (데이터)</p>
+                    <h3 class="text-2xl font-bold text-slate-800">891명</h3>
+                </div>
+            </div>
+            <!-- Stat 2 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center space-x-4">
+                <div class="p-3 rounded-full bg-green-500 bg-opacity-10 text-green-600">
+                    <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">생존자 수</p>
+                    <h3 class="text-2xl font-bold text-slate-800">342명</h3>
+                    <p class="text-xs text-slate-400">전체의 38.4%</p>
+                </div>
+            </div>
+            <!-- Stat 3 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center space-x-4">
+                <div class="p-3 rounded-full bg-red-500 bg-opacity-10 text-red-600">
+                    <i data-lucide="alert-circle" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">사망자 수</p>
+                    <h3 class="text-2xl font-bold text-slate-800">549명</h3>
+                </div>
+            </div>
+            <!-- Stat 4 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex items-center space-x-4">
+                <div class="p-3 rounded-full bg-purple-500 bg-opacity-10 text-purple-600">
+                    <i data-lucide="activity" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 font-medium">평균 생존율</p>
+                    <h3 class="text-2xl font-bold text-slate-800">38.4%</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: DASHBOARD -->
+        <div id="tab-dashboard" class="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-fade-in">
+            <!-- Chart 1: Gender -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 col-span-1">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">성별에 따른 생존율</h3>
+                        <p class="text-sm text-slate-500">여성의 생존율이 압도적으로 높음 (Lady First)</p>
+                    </div>
+                    <i data-lucide="user" class="text-slate-300 w-5 h-5"></i>
+                </div>
+                <div class="h-64 relative">
+                    <canvas id="genderChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Class -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 col-span-1">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">객실 등급별 생존율</h3>
+                        <p class="text-sm text-slate-500">1등석 승객의 높은 생존 확률</p>
+                    </div>
+                    <i data-lucide="anchor" class="text-slate-300 w-5 h-5"></i>
+                </div>
+                <div class="h-64 relative">
+                    <canvas id="classChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 3: Age Group -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 col-span-1 lg:col-span-2">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">연령대별 생존율 분포</h3>
+                        <p class="text-sm text-slate-500">10세 미만 아동의 높은 생존율과 60대 이상의 낮은 생존율</p>
+                    </div>
+                    <i data-lucide="activity" class="text-slate-300 w-5 h-5"></i>
+                </div>
+                <div class="h-72 relative">
+                    <canvas id="ageChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: SIMULATOR -->
+        <div id="tab-simulator" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-8 animate-fade-in">
+            <!-- Controls -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 col-span-1 h-fit">
+                <div class="flex items-center mb-6">
+                    <i data-lucide="search" class="w-6 h-6 text-indigo-500 mr-2"></i>
+                    <h3 class="text-xl font-bold text-slate-800">조건 설정</h3>
+                </div>
+                <div class="space-y-6">
+                    <!-- Pclass Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">객실 등급</label>
+                        <div class="grid grid-cols-3 gap-2" id="sim-pclass-group">
+                            <button onclick="updateSim('pclass', '1')" class="sim-btn pclass-btn py-2 px-4 rounded-lg text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all" data-val="1">1등석</button>
+                            <button onclick="updateSim('pclass', '2')" class="sim-btn pclass-btn py-2 px-4 rounded-lg text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all" data-val="2">2등석</button>
+                            <button onclick="updateSim('pclass', '3')" class="sim-btn pclass-btn py-2 px-4 rounded-lg text-sm font-medium bg-indigo-600 text-white shadow-md transition-all active" data-val="3">3등석</button>
+                        </div>
+                    </div>
+
+                    <!-- Sex Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">성별</label>
+                        <div class="grid grid-cols-2 gap-2" id="sim-sex-group">
+                            <button onclick="updateSim('sex', 'male')" class="sim-btn sex-btn py-2 px-4 rounded-lg text-sm font-medium bg-blue-600 text-white shadow-md transition-all active" data-val="male">남성</button>
+                            <button onclick="updateSim('sex', 'female')" class="sim-btn sex-btn py-2 px-4 rounded-lg text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all" data-val="female">여성</button>
+                        </div>
+                    </div>
+
+                    <!-- Age Selection -->
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">나이대</label>
+                        <select id="sim-age-select" onchange="updateSim('age', this.value)" class="w-full p-2.5 bg-white border border-slate-300 text-slate-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block">
+                            <option value="all">전체 연령 (평균)</option>
+                            <option value="0-9">0-9세 (어린이)</option>
+                            <option value="10-19">10대</option>
+                            <option value="20-29">20대</option>
+                            <option value="30-39">30대</option>
+                            <option value="40-49">40대</option>
+                            <option value="50-59">50대</option>
+                            <option value="60+">60세 이상</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result Display -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 col-span-1 lg:col-span-2 flex flex-col justify-center items-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-2 bg-indigo-500"></div>
+                
+                <div class="text-center space-y-2 mb-8 z-10">
+                    <span id="sim-result-badge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-sm font-medium">
+                       3등석 / 남성 / 전체 연령
+                    </span>
+                    <h2 class="text-4xl font-extrabold text-slate-900">
+                        생존 확률: <span id="sim-result-percent" class="text-red-500">0%</span>
+                    </h2>
+                    <p id="sim-result-desc" class="text-slate-500">생존 가능성이 매우 희박합니다.</p>
+                </div>
+
+                <!-- Visual Indicator -->
+                <div class="w-full max-w-md bg-slate-200 rounded-full h-6 mb-8 overflow-hidden">
+                    <div id="sim-progress-bar" class="h-6 rounded-full transition-all duration-1000 ease-out bg-red-500" style="width: 0%"></div>
+                </div>
+
+                <!-- Comparison Text -->
+                <div class="grid grid-cols-2 gap-4 w-full max-w-lg mt-4">
+                     <div class="p-4 bg-slate-50 rounded-lg text-center border border-slate-100">
+                       <p class="text-xs text-slate-400 uppercase tracking-wider">전체 평균 생존율</p>
+                       <p class="text-xl font-bold text-slate-700">38.4%</p>
+                     </div>
+                     <div class="p-4 bg-slate-50 rounded-lg text-center border border-slate-100">
+                       <p class="text-xs text-slate-400 uppercase tracking-wider">비교</p>
+                       <p id="sim-result-diff" class="text-xl font-bold text-red-500">-20.0%</p>
+                     </div>
+                </div>
+
+                 <div class="mt-8 p-4 bg-blue-50 text-blue-700 text-sm rounded-lg flex items-start max-w-lg">
+                    <i data-lucide="info" class="w-5 h-5 mr-2 flex-shrink-0 mt-0.5"></i>
+                    <p>
+                      이 시뮬레이터는 타이타닉호의 실제 탑승객 데이터를 기반으로 한 통계적 확률입니다. 
+                      예를 들어, <strong>3등석 40대 남성</strong>의 생존율은 약 5%로 매우 낮았던 반면, 
+                      <strong>1등석 30대 여성</strong>은 100% 전원 생존했습니다.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: ANALYSIS -->
+        <div id="tab-analysis" class="hidden space-y-6 animate-fade-in">
+             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h3 class="text-xl font-bold text-slate-800 mb-4 flex items-center">
+                    <i data-lucide="info" class="w-5 h-5 mr-2 text-blue-500"></i>
+                    종합 분석 보고서
+                </h3>
+                <div class="prose prose-slate max-w-none">
+                    <div class="mb-6">
+                        <h4 class="font-bold text-lg text-slate-700">1. 성별 (Sex): 가장 결정적인 요인</h4>
+                        <p class="text-slate-600">
+                            분석 결과, <strong>여성의 생존율은 약 74.2%</strong>인 반면, <strong>남성의 생존율은 약 18.9%</strong>에 불과했습니다. 
+                            이는 "여성과 아이 먼저(Women and children first)"라는 당시의 긴급 대피 원칙이 강력하게 작용했음을 시사합니다.
+                        </p>
+                    </div>
+                    <div class="mb-6">
+                        <h4 class="font-bold text-lg text-slate-700">2. 객실 등급 (Pclass): 사회적 지위의 영향</h4>
+                        <p class="text-slate-600">
+                            객실 등급이 높을수록 생존율이 선형적으로 증가했습니다. 
+                            <strong>1등석(62.9%) &gt; 2등석(47.3%) &gt; 3등석(24.2%)</strong> 순으로 나타났습니다. 
+                            이는 1등석 승객들이 갑판(구명정 위치) 접근성이 더 좋았고, 정보 전달 체계에서 우선순위에 있었기 때문으로 추정됩니다.
+                        </p>
+                    </div>
+                    <div class="mb-6">
+                        <h4 class="font-bold text-lg text-slate-700">3. 연령 (Age): 약자 보호</h4>
+                        <p class="text-slate-600">
+                            <strong>10세 미만 영유아 및 어린이의 생존율(약 61%)</strong>이 다른 연령대에 비해 월등히 높았습니다. 
+                            반면, 신체적으로 가장 건장할 것으로 예상되는 20~30대 남성 그룹의 생존율은 상대적으로 매우 낮게 나타나, 
+                            이들이 구조 과정에서 양보하거나 후순위로 밀려났음을 알 수 있습니다.
+                        </p>
+                    </div>
+                    <div class="p-4 bg-blue-50 rounded-lg border border-blue-100">
+                        <h4 class="font-bold text-blue-800 mb-2">💡 결론</h4>
+                        <p class="text-blue-700 text-sm">
+                            타이타닉호의 생존 여부는 단순한 운이 아니라, <strong>성별(여성), 사회적 지위(부유층), 나이(어린이)</strong>라는 
+                            세 가지 핵심 변수에 의해 구조적으로 결정되었습니다. 특히 3등석 남성 승객은 생존에 있어 가장 취약한 그룹이었습니다.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 py-6 text-center text-slate-400 text-sm">
+        <p>© 2026 Titanic Data Analysis Report. Generated by AI.</p>
+    </footer>
+
+    <!-- Script Area -->
+    <script>
+        // --- 1. Icons Initialization ---
+        lucide.createIcons();
+
+        // --- 2. Data Definition ---
+        const survivalMatrix = {
+            '1-male': { 'all': 36.9, '0-9': 100, '10-19': 40, '20-29': 47, '30-39': 39, '40-49': 35, '50-59': 23, '60+': 12 },
+            '1-female': { 'all': 96.8, '0-9': 0, '10-19': 100, '20-29': 96, '30-39': 100, '40-49': 100, '50-59': 90, '60+': 100 }, 
+            '2-male': { 'all': 15.7, '0-9': 100, '10-19': 10, '20-29': 6, '30-39': 8, '40-49': 7, '50-59': 0, '60+': 33 },
+            '2-female': { 'all': 92.1, '0-9': 100, '10-19': 100, '20-29': 89, '30-39': 94, '40-49': 90, '50-59': 66, '60+': 0 }, 
+            '3-male': { 'all': 13.5, '0-9': 27, '10-19': 10, '20-29': 13, '30-39': 13, '40-49': 5, '50-59': 0, '60+': 0 },
+            '3-female': { 'all': 50.0, '0-9': 42, '10-19': 53, '20-29': 48, '30-39': 42, '40-49': 0, '50-59': 25, '60+': 100 } 
+        };
+
+        // --- 3. Tab Logic ---
+        function switchTab(tabId) {
+            // Hide all tabs
+            document.getElementById('tab-dashboard').classList.add('hidden');
+            document.getElementById('tab-simulator').classList.add('hidden');
+            document.getElementById('tab-analysis').classList.add('hidden');
+            
+            // Remove active style from buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-blue-400');
+                btn.classList.add('text-slate-400');
+            });
+
+            // Show selected tab
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            
+            // Add active style to selected button
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.add('active', 'text-blue-400');
+            activeBtn.classList.remove('text-slate-400');
+        }
+
+        // --- 4. Chart Logic (Chart.js) ---
+        // Global defaults for better look
+        Chart.defaults.font.family = "'ui-sans-serif', 'system-ui', 'sans-serif'";
+        Chart.defaults.color = '#64748b'; // slate-500
+
+        // Gender Chart
+        new Chart(document.getElementById('genderChart'), {
+            type: 'bar',
+            data: {
+                labels: ['남성 (Male)', '여성 (Female)'],
+                datasets: [
+                    {
+                        label: '생존율',
+                        data: [18.9, 74.2],
+                        backgroundColor: '#10B981', // green-500
+                        borderRadius: 4
+                    },
+                    {
+                        label: '사망률',
+                        data: [81.1, 25.8],
+                        backgroundColor: '#EF4444', // red-500
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom' }
+                },
+                scales: {
+                    x: { stacked: true, max: 100 },
+                    y: { stacked: true }
+                }
+            }
+        });
+
+        // Class Chart
+        new Chart(document.getElementById('classChart'), {
+            type: 'bar',
+            data: {
+                labels: ['1등석 (1st)', '2등석 (2nd)', '3등석 (3rd)'],
+                datasets: [{
+                    label: '생존율',
+                    data: [62.9, 47.3, 24.2],
+                    backgroundColor: ['#3B82F6', '#60A5FA', '#93C5FD'], // Blue gradient
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { max: 100 }
+                }
+            }
+        });
+
+        // Age Chart
+        new Chart(document.getElementById('ageChart'), {
+            type: 'line',
+            data: {
+                labels: ['0-9세', '10-19세', '20-29세', '30-39세', '40-49세', '50-59세', '60세+'],
+                datasets: [{
+                    label: '생존율 (%)',
+                    data: [61.3, 40.2, 35.0, 43.7, 38.2, 41.7, 26.9],
+                    borderColor: '#8884d8',
+                    backgroundColor: 'rgba(136, 132, 216, 0.2)',
+                    tension: 0.3,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#8884d8',
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { max: 80, beginAtZero: true }
+                }
+            }
+        });
+
+        // --- 5. Simulator Logic ---
+        let currentSimState = {
+            pclass: '3',
+            sex: 'male',
+            age: 'all'
+        };
+
+        function updateSim(key, value) {
+            // Update State
+            currentSimState[key] = value;
+
+            // Update UI Styling for Buttons
+            if (key === 'pclass') {
+                document.querySelectorAll('.pclass-btn').forEach(btn => {
+                    if (btn.dataset.val === value) {
+                        btn.className = "sim-btn pclass-btn py-2 px-4 rounded-lg text-sm font-medium bg-indigo-600 text-white shadow-md transition-all active";
+                    } else {
+                        btn.className = "sim-btn pclass-btn py-2 px-4 rounded-lg text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all";
+                    }
+                });
+            } else if (key === 'sex') {
+                document.querySelectorAll('.sex-btn').forEach(btn => {
+                    const isActive = btn.dataset.val === value;
+                    const colorClass = value === 'male' ? 'bg-blue-600' : 'bg-pink-500';
+                    if (isActive) {
+                        btn.className = `sim-btn sex-btn py-2 px-4 rounded-lg text-sm font-medium ${colorClass} text-white shadow-md transition-all active`;
+                    } else {
+                        btn.className = "sim-btn sex-btn py-2 px-4 rounded-lg text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all";
+                    }
+                });
+            }
+
+            // Calculate Prediction
+            calculatePrediction();
+        }
+
+        function calculatePrediction() {
+            const { pclass, sex, age } = currentSimState;
+            const key = `${pclass}-${sex}`;
+            let rate = survivalMatrix[key][age];
+
+            // Edge Case: 1st class female child (Lorraine Allison case)
+            if (pclass === '1' && sex === 'female' && age === '0-9') {
+                rate = 0; // or handle as undefined data
+            }
+
+            if (rate === undefined) rate = 0;
+
+            // Update DOM Elements
+            const percentElem = document.getElementById('sim-result-percent');
+            const descElem = document.getElementById('sim-result-desc');
+            const barElem = document.getElementById('sim-progress-bar');
+            const badgeElem = document.getElementById('sim-result-badge');
+            const diffElem = document.getElementById('sim-result-diff');
+
+            // Set Text
+            percentElem.innerText = `${rate}%`;
+            
+            // Set Badge
+            const ageText = document.querySelector(`#sim-age-select option[value="${age}"]`).innerText;
+            const sexText = sex === 'male' ? '남성' : '여성';
+            badgeElem.innerText = `${pclass}등석 / ${sexText} / ${ageText}`;
+
+            // Set Description & Color
+            let desc = "";
+            let colorClass = "bg-red-500";
+            let textColorClass = "text-red-500";
+
+            if (rate > 80) {
+                desc = "생존 가능성이 매우 높습니다.";
+                colorClass = "bg-green-500";
+                textColorClass = "text-green-600";
+            } else if (rate > 50) {
+                desc = "생존 가능성이 절반 이상입니다.";
+                colorClass = "bg-green-500";
+                textColorClass = "text-green-600";
+            } else if (rate > 20) {
+                desc = "생존 가능성이 다소 낮습니다.";
+                colorClass = "bg-yellow-500";
+                textColorClass = "text-yellow-600";
+            } else {
+                desc = "생존 가능성이 매우 희박합니다.";
+                colorClass = "bg-red-500";
+                textColorClass = "text-red-500";
+            }
+
+            descElem.innerText = desc;
+            percentElem.className = textColorClass;
+            
+            // Update Bar
+            barElem.className = `h-6 rounded-full transition-all duration-1000 ease-out ${colorClass}`;
+            barElem.style.width = `${rate}%`;
+
+            // Comparison
+            const diff = rate - 38.4;
+            const diffStr = diff >= 0 ? `+${diff.toFixed(1)}%` : `${diff.toFixed(1)}%`;
+            diffElem.innerText = diffStr;
+            diffElem.className = `text-xl font-bold ${diff >= 0 ? 'text-green-600' : 'text-red-500'}`;
+        }
+
+        // Initialize Simulator
+        calculatePrediction();
+
+    </script>
+</body>
+</html>
